@@ -1,0 +1,42 @@
+# The website on Netlify. The API runs from backend/ on a host for containers (see render.yaml).
+[build]
+  base = "frontend"
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "24"
+
+# The address of the API. CHANGE THIS if your API got another address.
+# Netlify signs these requests with the PROXY_SECRET variable; the API answers only signed ones.
+[[redirects]]
+  from = "/api/*"
+  to = "https://century-mall-api.onrender.com/api/:splat"
+  status = 200
+  force = true
+  signed = "PROXY_SECRET"
+
+# A missing file stays missing, so an old page never gets HTML where it expects a script.
+[[redirects]]
+  from = "/assets/*"
+  to = "/index.html"
+  status = 404
+
+# Every other address is a page of the app.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "SAMEORIGIN"
+    Referrer-Policy = "same-origin"
+    Permissions-Policy = "camera=(self), microphone=(), geolocation=()"
+
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"

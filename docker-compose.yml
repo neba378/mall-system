@@ -1,0 +1,65 @@
+name: century-mall
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: century
+      POSTGRES_USER: century
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-century-local}
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U century -h 127.0.0.1"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  api:
+    build:
+      context: ./backend
+      network: host # downloads also work where Docker has no IPv6
+      target: final
+    environment:
+      DATABASE_URL: postgres://century:${POSTGRES_PASSWORD:-century-local}@db:5432/century
+      SEED_DATA: ${SEED_DATA:-1}
+      TEST_PAYMENTS: ${TEST_PAYMENTS:-1}
+      MANAGER_EMAIL: ${MANAGER_EMAIL:-}
+      MANAGER_PASSWORD: ${MANAGER_PASSWORD:-}
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8000/api/health"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  # docker compose run --rm --build test
+  test:
+    profiles: [test]
+    build:
+      context: ./backend
+      network: host
+      target: test
+    environment:
+      TEST_DATABASE_URL: postgres://century:${POSTGRES_PASSWORD:-century-local}@db:5432/century
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build:
+      context: ./frontend
+      network: host
+    ports:
+      - "${WEB_BIND:-127.0.0.1}:${WEB_PORT:-8080}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  db:
