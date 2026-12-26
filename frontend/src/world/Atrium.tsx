@@ -9,7 +9,8 @@ import { atrium, floorNames, games, HIGH, plants, shaft, stands, tables, TOP, vo
 import { Many } from './Many'
 import { Passerby, Person, Ring } from './People'
 import { blocks, cards, floors, type Block, type Card } from './shapes'
-import { creamTiles, directory, kinds, liftPattern, seaMural, shops, signSheet, SIGNS, STOCK, stockSheet } from './shops'
+import { shops } from './shoplist'
+import { creamTiles, directory, kinds, liftPattern, seaMural, signSheet, SIGNS, STOCK, stockSheet } from './shops'
 import { lift, openLift, spots, useDay, useWorld, walkTo } from './state'
 import { paint } from './textures'
 

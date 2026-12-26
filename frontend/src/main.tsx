@@ -1,6 +1,7 @@
 import '@fontsource/alata'
 import '@fontsource/noto-sans-ethiopic/ethiopic-400.css'
 import './styles.css'
+import './landing.css'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { StrictMode, useEffect, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'

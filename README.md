@@ -8,7 +8,11 @@ A ticket system for one cinema: guests book seats online, reception sells for ca
 docker compose up -d --build --wait
 ```
 
-Open http://localhost:8080. The first start creates the database with three halls, six example movies, a week of showings and one account for each role.
+Open http://localhost:8080. The first start creates the database with three halls, nine example movies, a week of showings and one account for each role.
+
+## The front page
+
+The front page is the hall, seen from the back row. The seats in it are the real ones of the next showing, and a click on one opens the booking with that seat chosen. Further down, scrolling takes the lift up through the five floors. The code is in `frontend/src/landing`.
 
 ## The 3D cinema
 
@@ -47,6 +51,7 @@ The website and the Go API run in one project on **Vercel**, set up by `vercel.j
 
 If the pages open but nothing loads, read the API's log in Vercel. It says what is missing, for example a manager or the database.
 
+- To show the site with something on it, `docker compose run --rm -e DATABASE_URL='...' api /centurymall programme` adds the sample movies, three halls and two weeks of showings, but no accounts and no sales. Run it again later to add the next days. The movies are made up, so hide them under Movies before real guests come.
 - Never put the connection string in this repository.
 - Vercel's support for Go, and for several services in one project, is in beta.
 - The example accounts and the pretend online payment stay off, because `SEED_DATA` and `TEST_PAYMENTS` are not set. Everybody can read the example passwords, so never turn them on for a real site.

@@ -32,6 +32,9 @@ func run(ctx context.Context) error {
 	if err := db.Migrate(ctx); err != nil {
 		return err
 	}
+	if len(os.Args) > 1 && os.Args[1] == "programme" { // sample movies and two weeks of showings, then stop
+		return db.FillProgramme(ctx, 14)
+	}
 	seed := os.Getenv("SEED_DATA") == "1"
 	if seed {
 		if err := db.Seed(ctx); err != nil {

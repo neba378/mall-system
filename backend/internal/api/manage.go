@@ -42,7 +42,7 @@ func movieBody(c *gin.Context) (in store.MovieInput, ok bool) {
 	if in.Minutes < 1 || in.Minutes > 600 {
 		bad["minutes"] = "Enter the length in minutes, from 1 to 600."
 	}
-	if !slices.Contains([]string{"stadium", "desert", "neon", "reel", "lantern", "noir"}, in.Art) {
+	if !slices.Contains([]string{"stadium", "desert", "neon", "reel", "lantern", "noir", "coffee", "highland", "orbit"}, in.Art) {
 		bad["art"] = "Choose a drawn poster."
 	}
 	if len(bad) > 0 {

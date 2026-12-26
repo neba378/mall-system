@@ -1,7 +1,7 @@
 import { QueryCache, QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 export type Role = 'customer' | 'manager' | 'reception' | 'door'
-export type Art = 'stadium' | 'desert' | 'neon' | 'reel' | 'lantern' | 'noir'
+export type Art = 'stadium' | 'desert' | 'neon' | 'reel' | 'lantern' | 'noir' | 'coffee' | 'highland' | 'orbit'
 
 export interface User { id: number; name: string; email: string; phone: string; role: Role; active: boolean }
 export interface MovieInput {

@@ -5,6 +5,7 @@ import type { Art } from './api'
 
 export const artworks: Record<Art, string> = {
   stadium: 'Stadium', desert: 'Desert', neon: 'Neon city', reel: 'Film reel', lantern: 'Lantern', noir: 'Noir',
+  coffee: 'Coffee', highland: 'Highland', orbit: 'Orbit',
 }
 
 type Ctx = CanvasRenderingContext2D
@@ -196,6 +197,147 @@ const draw: Record<Art, (c: Ctx, w: number, h: number, r: () => number) => void>
       c.lineTo(x - 5, y + 24)
     }
     c.stroke()
+  },
+  coffee(c, w, h, r) {
+    sky(c, w, h, '#0f3d3a', '#1f6a5c', '#d98a3d')
+    const s = Math.min(w, h)
+    glow(c, w * 0.5, h * 0.5, s * 0.7, '#ffcf7a', 0.55)
+    c.fillStyle = '#3a1a10'
+    c.fillRect(0, h * 0.8, w, h * 0.2)
+    c.strokeStyle = 'rgba(255,240,215,.55)'
+    c.lineWidth = s * 0.014
+    c.lineCap = 'round'
+    for (const [dx, tall] of [[-0.05, 0.2], [0.01, 0.28], [0.07, 0.17]] as const) { // steam
+      c.beginPath()
+      for (let i = 0; i <= 30; i++) c.lineTo(w * 0.5 + s * (dx + Math.sin(i / 4.5 + dx * 40) * 0.022), h * 0.42 - (i / 30) * h * tall)
+      c.stroke()
+    }
+    c.fillStyle = '#17100e' // the jebena
+    c.beginPath()
+    c.ellipse(w * 0.5, h * 0.68, s * 0.185, s * 0.17, 0, 0, 7)
+    c.fill()
+    c.fillRect(w * 0.5 - s * 0.035, h * 0.45, s * 0.07, h * 0.18)
+    c.fillRect(w * 0.5 - s * 0.055, h * 0.44, s * 0.11, h * 0.018)
+    c.lineWidth = s * 0.03
+    c.strokeStyle = '#17100e'
+    c.beginPath()
+    c.moveTo(w * 0.5 - s * 0.14, h * 0.63)
+    c.lineTo(w * 0.5 - s * 0.27, h * 0.63 - s * 0.13)
+    c.moveTo(w * 0.5 + s * 0.03, h * 0.5)
+    c.bezierCurveTo(w * 0.5 + s * 0.25, h * 0.48, w * 0.5 + s * 0.25, h * 0.64, w * 0.5 + s * 0.15, h * 0.66)
+    c.stroke()
+    for (const x of [-0.34, 0.3, 0.44]) { // the three cups
+      c.fillStyle = '#fff6e6'
+      c.beginPath()
+      c.arc(w * 0.5 + s * x, h * 0.8, s * 0.055, 0, Math.PI)
+      c.fill()
+      c.fillStyle = '#b3202c'
+      c.fillRect(w * 0.5 + s * (x - 0.055), h * 0.8 + s * 0.006, s * 0.11, s * 0.009)
+    }
+    for (let i = 0; i < 40; i++) {
+      c.fillStyle = '#6b341c'
+      c.beginPath()
+      c.ellipse(r() * w, h * (0.89 + r() * 0.1), s * 0.013, s * 0.008, r() * 3, 0, 7)
+      c.fill()
+    }
+  },
+  highland(c, w, h, r) {
+    sky(c, w, h, '#16335c', '#6f9fc4', '#f5c9a0')
+    const s = Math.min(w, h)
+    glow(c, w * 0.3, h * 0.34, s * 0.6, '#fff0c9', 0.8)
+    const range = (base: number, tall: number, color: string, step: number, snow: boolean) => {
+      const tops: [number, number][] = [[-step, base]]
+      for (let x = 0; x <= w + step; x += step) tops.push([x + (r() - 0.5) * step * 0.4, base - (tops.length % 2 ? 0.45 + r() * 0.55 : r() * 0.25) * tall])
+      c.fillStyle = color
+      c.beginPath()
+      c.moveTo(-step, h)
+      tops.forEach(([x, y]) => c.lineTo(x, y))
+      c.lineTo(w + step, h)
+      c.fill()
+      if (!snow) return
+      c.save()
+      c.clip() // snow stays on the mountain
+      c.fillStyle = 'rgba(255,255,255,.85)'
+      tops.forEach(([x, y], i) => {
+        if (i % 2 === 0 || !i) return
+        const k = tall * 0.24
+        c.beginPath()
+        c.moveTo(x, y)
+        c.lineTo(x + k * 3, y + k * 0.8)
+        c.lineTo(x + k * 0.4, y + k * 0.6)
+        c.lineTo(x - k * 0.1, y + k * 1.1)
+        c.lineTo(x - k * 0.6, y + k * 0.7)
+        c.lineTo(x - k * 3, y + k)
+        c.fill()
+      })
+      c.restore()
+    }
+    range(h * 0.62, h * 0.34, '#5c7fa0', s * 0.24, true)
+    range(h * 0.76, h * 0.24, '#35566f', s * 0.2, false)
+    range(h * 0.9, h * 0.18, '#1b3540', s * 0.17, false)
+    c.fillStyle = '#0b181c'
+    c.fillRect(0, h * 0.9, w, h * 0.1)
+    c.strokeStyle = '#0b181c'
+    c.lineCap = 'round'
+    c.lineWidth = s * 0.014
+    const x = w * 0.62, y = h * 0.9, k = s * 0.075 // the runner
+    c.beginPath()
+    c.moveTo(x, y - k * 1.7)
+    c.lineTo(x - k * 0.2, y - k * 0.85)
+    c.lineTo(x + k * 0.45, y - k * 0.5)
+    c.lineTo(x + k * 0.3, y)
+    c.moveTo(x - k * 0.2, y - k * 0.85)
+    c.lineTo(x - k * 0.6, y - k * 0.35)
+    c.lineTo(x - k * 1.05, y - k * 0.5)
+    c.moveTo(x, y - k * 1.55)
+    c.lineTo(x + k * 0.55, y - k * 1.2)
+    c.moveTo(x, y - k * 1.55)
+    c.lineTo(x - k * 0.55, y - k * 1.15)
+    c.stroke()
+    c.beginPath()
+    c.arc(x + k * 0.1, y - k * 2, k * 0.24, 0, 7)
+    c.fill()
+  },
+  orbit(c, w, h, r) {
+    sky(c, w, h, '#03040d', '#0a1030', '#1b1440')
+    const s = Math.min(w, h)
+    for (let i = 0; i < 260; i++) {
+      c.fillStyle = `rgba(255,255,255,${r() * 0.9})`
+      const size = r() > 0.93 ? 3 : 1.4
+      c.fillRect(r() * w, r() * h * 0.85, size, size)
+    }
+    const x = w * 0.64, y = h * 0.34, k = s * 0.2
+    glow(c, x, y, k * 2.6, '#4bd0c0', 0.4)
+    const g = c.createLinearGradient(x - k, y - k, x + k, y + k)
+    g.addColorStop(0, '#9af0dc')
+    g.addColorStop(0.45, '#2f8f98')
+    g.addColorStop(1, '#0a1d3a')
+    c.fillStyle = g
+    c.beginPath()
+    c.arc(x, y, k, 0, 7)
+    c.fill()
+    c.strokeStyle = 'rgba(247,197,120,.85)'
+    c.lineWidth = s * 0.012
+    c.beginPath()
+    c.ellipse(x, y, k * 1.75, k * 0.42, -0.35, -0.35, Math.PI + 0.35)
+    c.stroke()
+    dunes(c, w, h, h * 0.86, h * 0.05, '#070612', 1.4)
+    const o = w * 0.3, top = h * 0.8 // the observatory
+    c.fillStyle = '#12102a'
+    c.fillRect(o - s * 0.1, top - s * 0.03, s * 0.2, h * 0.2)
+    c.beginPath()
+    c.arc(o, top - s * 0.03, s * 0.1, Math.PI, 0)
+    c.fill()
+    c.fillStyle = 'rgba(255,210,122,.16)'
+    c.beginPath()
+    c.moveTo(o, top - s * 0.1)
+    c.lineTo(x - k * 0.7, y - k * 0.5)
+    c.lineTo(x + k * 0.3, y + k * 0.9)
+    c.fill()
+    c.fillStyle = '#ffd27a'
+    c.fillRect(o - s * 0.012, top - s * 0.125, s * 0.024, s * 0.09)
+    c.fillStyle = '#070612'
+    c.fillRect(0, h * 0.94, w, h * 0.06)
   },
 }
 

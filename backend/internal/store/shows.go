@@ -110,10 +110,17 @@ func (s *Store) CreateShows(ctx context.Context, in ShowInput) error {
 		} else if !hall {
 			return ErrNotFound
 		}
+		// All in one trip to the database, which may be far away.
+		var batch pgx.Batch
 		for _, start := range in.Starts {
-			_, err := tx.Exec(ctx, `INSERT INTO showtimes (movie_id, hall_id, starts_at, ends_at, price_cents, vip_price_cents)
+			batch.Queue(`INSERT INTO showtimes (movie_id, hall_id, starts_at, ends_at, price_cents, vip_price_cents)
 				VALUES ($1, $2, $3, $4, $5, $6)`,
 				in.Movie, in.Hall, start, start.Add(time.Duration(minutes)*time.Minute+Cleaning), in.PriceCents, in.VipCents)
+		}
+		results := tx.SendBatch(ctx, &batch)
+		defer results.Close()
+		for _, start := range in.Starts {
+			_, err := results.Exec()
 			if broke(err, overlapRule) {
 				return refuse("hall_busy", fmt.Sprintf("This hall is already in use on %s. Nothing was added.", start.In(Addis).Format("Mon 2 Jan at 15:04")))
 			}
@@ -121,7 +128,7 @@ func (s *Store) CreateShows(ctx context.Context, in ShowInput) error {
 				return err
 			}
 		}
-		return nil
+		return results.Close()
 	})
 }
 

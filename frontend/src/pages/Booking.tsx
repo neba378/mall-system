@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState, type ReactNode } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { api, ApiError, useOrder, useOrders, useSession, useShow, type Order } from '../api'
 import { AuthForm } from '../AuthForm'
 import { homeFor, money, plural, when } from '../format'
@@ -50,7 +50,8 @@ export function useSeatChoice(id: number, [chosen, setChosen]: [number[], (chang
 export function ChooseSeats() {
   const id = Number(useParams().id)
   const navigate = useNavigate()
-  const [chosen, setChosen] = useState<number[]>([])
+  const seat = (useLocation().state as { seat?: number } | null)?.seat // picked in the hall on the front page
+  const [chosen, setChosen] = useState<number[]>(seat ? [seat] : [])
   const { user, plan, picked, total, pick, go, closed, asking, setAsking, hold } = useSeatChoice(id, [chosen, setChosen], (order) => navigate('/orders/' + order.id))
   if (plan.isPending) return <Loading />
   if (plan.error) return <Problem error={plan.error} retry={plan.refetch} />
