@@ -16,7 +16,7 @@ import { Staff } from './manage/Staff'
 import { Account, SignIn } from './pages/Account'
 import { City } from './pages/City'
 import { ChooseSeats, MyTickets, OrderPage } from './pages/Booking'
-import { DeskBookings, DeskShow } from './pages/Desk'
+import { DeskBookings, DeskShow, PayFirst } from './pages/Desk'
 import { DoorShow } from './pages/Door'
 import { Home, MoviePage } from './pages/Home'
 import { ShowList } from './pages/ShowList'
@@ -81,7 +81,7 @@ createRoot(document.getElementById('root')!).render(
               </Route>
               <Route element={<For roles={['customer', 'reception', 'door', 'manager']} />}><Route path="account" element={<Account />} /></Route>
               <Route element={<For roles={['reception', 'manager']} />}>
-                <Route path="desk" element={<ShowList place="desk" title="Sell seats" />} />
+                <Route path="desk" element={<div className="stack wide-gap"><PayFirst /><ShowList place="desk" title="Sell seats" /></div>} />
                 <Route path="desk/bookings" element={<DeskBookings />} />
                 <Route path="desk/:id" element={<DeskShow />} />
               </Route>

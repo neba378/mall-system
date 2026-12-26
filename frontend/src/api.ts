@@ -103,5 +103,6 @@ async function switchUser(client: QueryClient, user: User) {
 
 export const useMovies = () => useQuery({ queryKey: ['movies'], queryFn: () => api<Movie[]>('/movies'), refetchInterval: 30_000 })
 export const useShow = (id: number | null) => useQuery({ queryKey: ['show', id], queryFn: () => api<Plan>('/showtimes/' + id), refetchInterval: 4000, enabled: id !== null })
-export const useOrder = (id: number) => useQuery({ queryKey: ['orders', id], queryFn: () => api<Order>('/orders/' + id), refetchInterval: 8000 })
+export const useOrder = (id: number) => useQuery({ queryKey: ['orders', id], queryFn: () => api<Order>('/orders/' + id),
+  refetchInterval: (q) => q.state.data?.status === 'reserved' ? 3000 : 8000 }) // at the counter the ticket has to appear quickly
 export const useOrders = (enabled = true) => useQuery({ enabled, queryKey: ['orders'], queryFn: () => api<Order[]>('/orders'), refetchInterval: 15_000 })

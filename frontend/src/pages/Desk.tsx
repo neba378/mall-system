@@ -3,6 +3,7 @@ import { useDeferredValue, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api, ApiError, type Order, type Plan } from '../api'
 import { money, plural, when } from '../format'
+import { PaymentDialog, ScanToPay } from '../TakePayment'
 import { Legend, SeatMap } from '../SeatMap'
 import { TicketCard } from '../TicketCard'
 import { Button, ConfirmButton, Dialog, Field, Loading, Notice, Problem, toast } from '../ui'
@@ -63,18 +64,19 @@ export function DeskBookings() {
   const search = useDeferredValue(q)
   const client = useQueryClient()
   const [open, setOpen] = useState<Order | null>(null)
+  const [paying, setPaying] = useState<Order | null>(null)
   const { data, error, refetch } = useQuery({
     queryKey: ['desk', 'orders', search], queryFn: () => api<Order[]>('/desk/orders?' + new URLSearchParams({ q: search })), refetchInterval: 10_000, placeholderData: (old) => old,
   })
   const act = useMutation({
-    mutationFn: ({ id, step }: { id: number; step: 'pay' | 'refund' }) => api<Order>(`/desk/orders/${id}/${step}`, 'POST'),
-    onSuccess: (order) => order.status === 'paid' ? setOpen(order) : toast(`${money(order.total_cents)} given back. The seats are free again.`),
+    mutationFn: (id: number) => api<Order>(`/desk/orders/${id}/refund`, 'POST'),
+    onSuccess: (order) => toast(`${money(order.total_cents)} given back. The seats are free again.`),
     onError: toast,
     onSettled: () => client.invalidateQueries({ queryKey: ['desk'] }),
   })
   return (
     <div className="stack">
-      <h1>Bookings</h1>
+      <div className="head"><h1>Bookings</h1><ScanToPay /></div>
       <Field label="Booking number, name, phone or ticket code" name="q" type="search" value={q} autoComplete="off" autoFocus onChange={(e) => setQ(e.target.value)} />
       {error && <Problem error={error} retry={refetch} />}
       {data && <p className="muted">{q ? plural(data.length, 'booking') + ' found' : 'Waiting for reception: to be paid, or to get money back.'}</p>}
@@ -86,14 +88,15 @@ export function DeskBookings() {
             <span className={'tag ' + o.status}>{words[o.status]}</span>
             <b>{money(o.total_cents)}</b>
             <div className="row">
-              {(o.status === 'reserved') && <Button busy={act.isPending} onClick={() => act.mutate({ id: o.id, step: 'pay' })}>Cash received</Button>}
+              {(o.status === 'reserved') && <Button onClick={() => setPaying(o)}>Take payment</Button>}
               {o.status === 'paid' && <Button kind="quiet" onClick={() => setOpen(o)}>Tickets</Button>}
               {(o.status === 'refund_due' || (o.status === 'paid' && o.tickets.every((t) => !t.checked_in_at))) && (
-                <ConfirmButton label="Refund" question={`Give ${money(o.total_cents)} back to ${o.name}. The tickets stop working at once.`} confirm="Money given back" busy={act.isPending} onConfirm={() => act.mutate({ id: o.id, step: 'refund' })} />)}
+                <ConfirmButton label="Refund" question={`Give ${money(o.total_cents)} back to ${o.name}. The tickets stop working at once.`} confirm="Money given back" busy={act.isPending} onConfirm={() => act.mutate(o.id)} />)}
             </div>
           </li>
         ))}
       </ul>
+      {paying && <PaymentDialog order={paying} onClose={() => setPaying(null)} />}
       {open && (
         <Dialog title="Tickets" onClose={() => setOpen(null)}>
           <h2 className="no-print">{open.name}</h2>
@@ -102,5 +105,24 @@ export function DeskBookings() {
         </Dialog>
       )}
     </div>
+  )
+}
+
+/** The first thing on reception's page: guests who come to pay. */
+export function PayFirst() {
+  const { data } = useQuery({ queryKey: ['desk', 'orders', ''], queryFn: () => api<Order[]>('/desk/orders?q='), refetchInterval: 10_000 })
+  const [paying, setPaying] = useState<Order | null>(null)
+  const waiting = data?.filter((o) => o.status === 'reserved') ?? []
+  return (
+    <section className="card stack pay-first">
+      <div className="head"><div><h2>Guests with a reservation</h2><p className="muted">They show a payment code on their phone.</p></div><ScanToPay /></div>
+      {waiting.length > 0 && (
+        <ul>{waiting.slice(0, 4).map((o) => (
+          <li key={o.id}><span><b>{o.name}</b> <code>{o.ref}</code><small className="muted">{o.show.title}, {when(o.show.starts_at)}, {o.tickets.map((t) => t.row + t.number).join(', ')}</small></span><b>{money(o.total_cents)}</b><Button kind="quiet" onClick={() => setPaying(o)}>Take payment</Button></li>
+        ))}</ul>
+      )}
+      {data && <Link to="/desk/bookings">{waiting.length > 4 ? `See all ${waiting.length}${waiting.length === 50 ? ' or more' : ''} waiting` : waiting.length ? 'Search all bookings' : 'Nobody is waiting to pay. Search all bookings'}</Link>}
+      {paying && <PaymentDialog order={paying} onClose={() => setPaying(null)} />}
+    </section>
   )
 }

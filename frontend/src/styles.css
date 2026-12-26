@@ -213,3 +213,15 @@ dialog:has(.editor) { width: min(860px, calc(100% - 1.5rem)); } dialog::backdrop
 
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
 @media print { body { background: #fff; } .top, footer, .no-print, .toast { display: none !important; } dialog { position: static; border: 0; background: #fff; max-height: none; width: 100%; } body:has(dialog[open]) main > :not(:has(dialog)) { display: none; } .ticket { border: 1px solid #999; border-radius: 16px; margin-bottom: 1rem; } }
+
+/* Paying at reception */
+.pay-ticket { justify-self: center; display: grid; justify-items: center; gap: .9rem; width: min(340px, 100%); padding: 1.2rem 1.4rem 1.3rem; border-radius: 18px; background: var(--paper); color: var(--paper-ink); }
+.pay-ticket header { display: flex; justify-content: space-between; align-items: center; width: 100%; font-size: .85rem; } .pay-ticket .logo { font-size: .95rem; } .pay-ticket .logo b { color: #b06c00; } .pay-ticket header > span:last-child { padding: .15rem .65rem; border-radius: 99px; background: #ffe2ab; color: #5f3a00; }
+.pay-ticket p { display: grid; color: #54433f; font-size: .85rem; } .pay-ticket strong { font: 1.75rem ui-monospace, monospace; letter-spacing: .16em; margin-right: -.16em; color: var(--paper-ink); }
+.pay-ticket footer { display: grid; grid-template-columns: auto auto; justify-content: space-between; gap: 1rem; width: 100%; padding: .9rem 0 0; border-top: 2px dashed #cdbfa8; text-align: left; color: #54433f; font-size: .85rem; } .pay-ticket footer b { display: block; font-size: 1.1rem; color: var(--paper-ink); }
+.pay-first { border-color: #6b4a14; } .pay-first li { display: grid; grid-template-columns: 1fr auto auto; gap: 1rem; align-items: center; padding: .7rem 0; border-top: 1px solid var(--line); } .pay-first li small { display: block; } .pay-first code { color: var(--amber); }
+.to-pay { display: flex; justify-content: space-between; align-items: baseline; padding: 1rem 1.2rem; border-radius: 12px; background: var(--raised); } .to-pay b { font-size: 2.3rem; line-height: 1.1; color: var(--amber); }
+.paid-now { padding: 1.2rem; border-radius: 12px; background: #137a41; color: #fff; text-align: center; } .paid-now strong { font-size: 1.9rem; }
+dialog .viewfinder { max-height: 46vh; }
+@media (max-width: 620px) { .pay-first li { grid-template-columns: 1fr auto; } .pay-first li .button { grid-column: 1 / -1; } .pay-first .head .button { width: 100%; } }
+.toast { box-shadow: 0 0 0 3px var(--bg, #0c0a0b), 0 12px 40px #000c; }

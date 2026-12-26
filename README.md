@@ -36,6 +36,7 @@ Anyone can register as a customer. Only a manager can add staff.
 - Chosen seats are held for 10 minutes. A reservation must be paid at reception 30 minutes before the movie, or the seats are free again.
 - Each hall is kept 20 extra minutes after a movie for cleaning.
 - A ticket works once, for its own showing. The second scan says when it was first used.
+- A reservation has a payment QR code under My tickets. Reception presses “Scan to take payment” on the Sell or Bookings page, takes the cash, and the guest's page turns into the ticket within a few seconds. The payment code does not open the hall door.
 - When a showing is cancelled, its tickets stop working and reception sees who gets money back.
 - All times are Addis Ababa time.
 

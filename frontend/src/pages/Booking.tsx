@@ -1,9 +1,10 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { api, ApiError, useOrder, useOrders, useSession, useShow, type Order } from '../api'
 import { AuthForm } from '../AuthForm'
 import { homeFor, money, plural, when } from '../format'
+import { PayTicket } from '../PayTicket'
 import { Legend, SeatMap } from '../SeatMap'
 import { TicketCard } from '../TicketCard'
 import { Button, ConfirmButton, Dialog, Loading, Notice, Poster, Problem, toast } from '../ui'
@@ -114,6 +115,12 @@ export function OrderView({ id, again, after }: { id: number; again?: (order: Or
     onSettled: () => { client.invalidateQueries({ queryKey: ['orders'] }); client.invalidateQueries({ queryKey: ['show'] }) },
   })
   useEffect(() => { if (order?.status === 'held' && left === 0) refetch() }, [left, order?.status, refetch])
+  // Reception has just taken the money: this page becomes the ticket.
+  const before = useRef(order?.status)
+  useEffect(() => {
+    if (before.current === 'reserved' && order?.status === 'paid') { navigator.vibrate?.(80); scrollTo(0, 0); toast('Paid. Here is your ticket.') }
+    before.current = order?.status
+  }, [order?.status])
   if (isPending) return <Loading />
   if (error) return <Problem error={error} retry={refetch} />
   const { show } = order
@@ -143,7 +150,7 @@ export function OrderView({ id, again, after }: { id: number; again?: (order: Or
     <div className="checkout">
       {order.status === 'held'
         ? <div className={'clock' + (left < 60 ? ' late' : '')} role="timer"><span>Seats held for</span><b>{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}</b></div>
-        : <div className="center stack"><h1>Your seats are reserved</h1><p className="muted">Pay at reception with this number before {when(order.expires_at!)}. After that the seats go back on sale.</p><strong className="ref">{order.ref}</strong></div>}
+        : <div className="center stack"><h1>Your seats are reserved</h1><p className="muted">Show this code at the cinema reception and pay in cash. This page then turns into your ticket by itself.</p><PayTicket order={order} /><small className="muted">If you do not pay in time, the seats go back on sale.</small></div>}
       {order.status === 'reserved' && after?.(order)}
       <section className="summary">
         <Poster movie={show} />
@@ -159,14 +166,15 @@ export function OrderView({ id, again, after }: { id: number; again?: (order: Or
             <small className="muted center">Test payment: no real money moves. <button className="link" type="button" disabled={act.isPending} onClick={() => act.mutate({ step: 'pay', body: { succeed: false } })}>Try a declined card</button></small>
           </div>
         )}
-        {order.status === 'held' && <Button kind="quiet" className="wide" disabled={act.isPending} onClick={() => act.mutate({ step: 'reserve' })}>Reserve now, pay at reception</Button>}
+        {order.status === 'held' && <div className="stack"><Button kind={testPayments ? 'quiet' : 'primary'} className="wide" disabled={act.isPending} onClick={() => act.mutate({ step: 'reserve' })}>Reserve now, pay at reception</Button>
+          <small className="muted center">You get a QR code. Show it at reception, pay {money(order.total_cents)} in cash, and it becomes your ticket.</small></div>}
         <ConfirmButton label="Give up these seats" question="They go back on sale straight away." confirm="Give them up" busy={act.isPending} onConfirm={() => act.mutate({ step: 'cancel' })} />
       </div>
     </div>
   )
 }
 
-const words: Partial<Record<Order['status'], string>> = { held: 'Waiting for payment', reserved: 'Pay at reception', refund_due: 'Refund waiting', refunded: 'Refunded' }
+const words: Partial<Record<Order['status'], string>> = { held: 'Waiting for payment', reserved: 'Show QR to pay', refund_due: 'Refund waiting', refunded: 'Refunded' }
 
 export function MyTickets() {
   const { data, error, isPending, refetch } = useOrders()

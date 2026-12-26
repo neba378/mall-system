@@ -3,9 +3,10 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api, type Entry, type Plan, type Scan } from '../api'
 import { scanWords, time, when } from '../format'
+import { isPayCode } from '../PayTicket'
 import { Camera, PhotoScan } from '../Scanner'
 import { Legend, SeatMap } from '../SeatMap'
-import { Button, Loading, Meter, Notice, Problem } from '../ui'
+import { Button, Loading, Meter, Notice, Problem, toast } from '../ui'
 
 function reason(e: Entry) {
   const other = e.other && `${e.other.title}, ${when(e.other.starts_at)} in ${e.other.hall}`
@@ -45,7 +46,8 @@ export function DoorShow() {
   if (isPending) return <Loading />
   if (error) return <Problem error={error} retry={refetch} />
   const { show, seats, scans } = data
-  const submit = (e: FormEvent) => { e.preventDefault(); if (code.trim()) check.mutate(code) }
+  const scan = (text: string) => isPayCode(text) ? toast(new Error('This is a payment code, not a ticket. The guest pays at reception first, then the ticket is under My tickets.')) : check.mutate(text)
+  const submit = (e: FormEvent) => { e.preventDefault(); if (code.trim()) scan(code) }
   return (
     <div className="door">
       <section className="stack">
@@ -55,7 +57,7 @@ export function DoorShow() {
         <Meter value={show.checked_in} of={show.taken} label="Guests inside" />
         {show.status === 'cancelled' && <Notice tone="bad">This showing is cancelled. No ticket is valid.</Notice>}
         <div className="gate">
-          {camera ? <Camera paused={!!entry || check.isPending} onCode={check.mutate} /> : !entry && (
+          {camera ? <Camera paused={!!entry || check.isPending} onCode={scan} /> : !entry && (
             <button type="button" className="open-camera" onClick={() => setCamera(true)}><span aria-hidden>▣</span>Scan tickets with the camera</button>)}
           <div aria-live="assertive">
             {entry && (
@@ -74,7 +76,7 @@ export function DoorShow() {
             <input id="code" className="code" value={code} onChange={(e) => setCode(e.target.value)} placeholder="CML-XXXX-XXXX-XXXX" autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={40} /></div>
           <Button type="submit" kind="quiet" busy={check.isPending} disabled={!code.trim()}>Check</Button>
         </form>
-        <div className="row">{camera && <Button kind="quiet" onClick={() => setCamera(false)}>Close camera</Button>}<PhotoScan onCode={check.mutate} /></div>
+        <div className="row">{camera && <Button kind="quiet" onClick={() => setCamera(false)}>Close camera</Button>}<PhotoScan onCode={scan} /></div>
       </section>
       <section className="card stack"><h2>Seats now</h2><SeatMap seats={seats} highlight={entry?.seat_id} small /><Legend staff />
         <h2>Latest scans</h2>

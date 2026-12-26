@@ -65,11 +65,15 @@ const Says = ({ who, children }: { who: string; children: ReactNode }) => <div c
 function Desk() {
   const { user } = useSession()
   const [movie, setMovie] = useState<number | null>(null)
+  const orders = useOrders(user?.role === 'customer')
+  const unpaid = orders.data?.filter((o) => o.status === 'reserved' && new Date(o.expires_at!) > new Date()) ?? []
   if (user && user.role !== 'customer') {
     return <><Says who="Selam, reception">Good to see you, {user.name}. Your work is waiting for you.</Says><Link className="button" to={homeFor[user.role]}>Open my page</Link></>
   }
   if (movie) return <><Button kind="quiet" className="small start" onClick={() => setMovie(null)}>All movies</Button><Times id={movie} /></>
-  return <><Says who="Selam, reception">{user ? `Welcome, ${user.name}!` : 'Selam, and welcome to Century Mall!'} What would you like to see?</Says><Choose onChoose={setMovie} /></>
+  return <><Says who="Selam, reception">{user ? `Welcome, ${user.name}!` : 'Selam, and welcome to Century Mall!'} {unpaid.length ? 'You have seats waiting to be paid. Open them to see the code for reception.' : 'What would you like to see?'}</Says>
+    {unpaid.length > 0 && <><ul className="pick">{unpaid.map((o) => <li key={o.id}><button onClick={() => set({ panel: { kind: 'order', id: o.id } })}><Poster movie={o.show} className="thumb" /><span>{o.show.title}<small>{when(o.show.starts_at)}, {o.tickets.map((t) => t.row + t.number).join(', ')}</small></span><b>Pay {money(o.total_cents)}</b></button></li>)}</ul><h3>Or see another movie</h3></>}
+    <Choose onChoose={setMovie} /></>
 }
 
 function Choose({ onChoose }: { onChoose: (id: number) => void }) {
