@@ -6,7 +6,6 @@ import (
 	"log"
 	"net/http"
 	"strconv"
-	"strings"
 	"sync"
 	"time"
 
@@ -19,10 +18,7 @@ type Config struct {
 	Examples      bool // the seeded accounts exist, so the sign-in page may offer them
 	TestPayments  bool // the pretend online payment is switched on
 	AuthPerMinute int  // sign-in and sign-up attempts per address
-
-	// When Netlify serves the site and passes /api on to us:
-	ProxySecret string // only requests signed with this secret are answered
-	SiteURL     string // the address people see, such as https://example.netlify.app
+	OnVercel      bool // Vercel's network, not our nginx, says who the visitor is
 }
 
 type server struct {
@@ -39,9 +35,12 @@ func New(db *store.Store, cfg Config) http.Handler {
 	r.Use(gin.Logger(), gin.Recovery())
 	// Only our own nginx, on a private Docker address, may say who the client is.
 	_ = r.SetTrustedProxies([]string{"10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"})
+	if cfg.OnVercel {
+		r.TrustedPlatform = "X-Vercel-Forwarded-For" // Vercel overwrites what a visitor puts here
+	}
 
-	r.GET("/api/health", s.health) // the host checks this one directly, without a signature
-	g := r.Group("/api", neverStore, s.fromSite, limitBody, s.loadUser)
+	r.GET("/api/health", s.health)
+	g := r.Group("/api", neverStore, limitBody, s.loadUser)
 	slow := limitRate(cfg.AuthPerMinute)
 	g.GET("/session", s.session)
 	g.POST("/auth/register", slow, s.register)
@@ -95,13 +94,7 @@ func New(db *store.Store, cfg Config) http.Handler {
 	r.NoRoute(func(c *gin.Context) { fail(c, store.ErrNotFound) })
 
 	// Refuses writes that another website makes a visitor's browser send (CSRF).
-	guard := http.NewCrossOriginProtection()
-	if cfg.SiteURL != "" {
-		if err := guard.AddTrustedOrigin(strings.TrimRight(cfg.SiteURL, "/")); err != nil {
-			log.Printf("SITE_URL is not a web address: %v", err)
-		}
-	}
-	return guard.Handler(r)
+	return http.NewCrossOriginProtection().Handler(r)
 }
 
 // ---------- Errors: every one looks like {code, detail, fields?} ----------
@@ -200,7 +193,7 @@ func only(roles ...string) gin.HandlerFunc {
 	}
 }
 
-// limitRate counts attempts per address in memory, which is enough for one server.
+// limitRate counts attempts per address in memory. Several servers each keep their own count.
 func limitRate(perMinute int) gin.HandlerFunc {
 	var mu sync.Mutex
 	seen, minute := map[string]int{}, int64(0)
@@ -210,7 +203,7 @@ func limitRate(perMinute int) gin.HandlerFunc {
 			minute = now
 			clear(seen)
 		}
-		who := visitor(c)
+		who := c.ClientIP()
 		seen[who]++
 		tooMany := seen[who] > perMinute
 		mu.Unlock()

@@ -2,6 +2,8 @@ module centurymall
 
 go 1.26.0
 
+toolchain go1.26.12
+
 require (
 	github.com/gin-gonic/gin v1.12.0
 	github.com/google/uuid v1.6.0

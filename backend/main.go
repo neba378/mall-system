@@ -49,8 +49,7 @@ func run(ctx context.Context) error {
 			Examples:      seed,
 			TestPayments:  os.Getenv("TEST_PAYMENTS") == "1",
 			AuthPerMinute: 30,
-			ProxySecret:   os.Getenv("PROXY_SECRET"),
-			SiteURL:       os.Getenv("SITE_URL"),
+			OnVercel:      os.Getenv("VERCEL") == "1",
 		}),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       30 * time.Second, // a poster over a slow phone connection
@@ -80,5 +79,8 @@ func firstManager(ctx context.Context, db *store.Store) error {
 		return errors.New("there is no manager yet: set MANAGER_EMAIL and MANAGER_PASSWORD (10 characters or more)")
 	}
 	_, err := db.CreateUser(ctx, store.NewUser{Name: "Manager", Email: email, Password: password, Role: store.Manager})
+	if found, _ := db.HasManager(ctx); found {
+		return nil // also when another server, starting at the same moment, was first
+	}
 	return err
 }

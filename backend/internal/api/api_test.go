@@ -41,7 +41,7 @@ func start(t *testing.T) *app {
 	schema := "test_" + strings.ReplaceAll(uuid.NewString(), "-", "")
 	link, _ := url.Parse(base)
 	query := link.Query()
-	query.Set("search_path", schema)
+	query.Set("options", "-csearch_path="+schema) // Neon ignores a plain search_path
 	link.RawQuery = query.Encode()
 
 	conn, err := pgx.Connect(ctx, link.String())

@@ -37,35 +37,24 @@ Anyone can register as a customer. Only a manager can add staff.
 
 ## Put it online
 
-The website goes on **Netlify**. The Go API and the database cannot run there, so they go next to it:
+The website and the Go API run in one project on **Vercel**, set up by `vercel.json`. The data is in PostgreSQL 17 on **Neon**.
 
-| Part | Where | Set up by |
-| --- | --- | --- |
-| Website (`frontend/`) | Netlify | `netlify.toml` |
-| API (`backend/`) | Render, or any host that runs a Dockerfile | `render.yaml` |
-| Database | Neon, or any PostgreSQL 17 | its connection address |
+1. **Neon.** Use a database that belongs to Century Mall alone. The app makes its own tables and must not share them with another app. If the Neon project already holds one, add a second database next to it, named `century_mall`. Copy its connection string; the pooled one is right for Vercel.
+2. **Vercel.** Add New, Project, import this repository, and keep the root directory as it is. Before you deploy, add these environment variables, for Production only:
+   - `DATABASE_URL`: the string from Neon. Check that the name after the last `/` is `century_mall`.
+   - `MANAGER_EMAIL` and `MANAGER_PASSWORD`: the first manager, password of 10 characters or more. They are only used while there is no manager.
+3. **Check.** Sign in as the manager, add a hall, a movie and a showtime, reserve a seat as a guest, take the payment at reception, and scan the ticket with a phone.
 
-Visitors only see the Netlify address. Netlify passes `/api/*` on to the API and signs each request; the API refuses requests without that signature.
+If the pages open but nothing loads, read the API's log in Vercel. It says what is missing, for example a manager or the database.
 
-1. **GitHub.** Put this folder in a repository. Netlify and Render both read from it. `.env` is left out on purpose.
-2. **Neon.** Create a PostgreSQL 17 database near Frankfurt. Copy the **direct** connection string, not the pooled one. The API creates the tables itself.
-3. **Render.** New, Blueprint, choose the repository. Render reads `render.yaml` and asks for:
-   - `DATABASE_URL`: the string from Neon
-   - `SITE_URL`: your Netlify address, such as `https://century-mall.netlify.app`. Correct it after step 5 if Netlify gives you another name.
-   - `MANAGER_EMAIL` and `MANAGER_PASSWORD`: the first manager, password of 10 characters or more
-4. **The API address.** Open `https://YOUR-API.onrender.com/api/health`. If the address is not `century-mall-api.onrender.com`, change it in `netlify.toml` and push.
-5. **Netlify.** Add new project, import the same repository. The build settings come from `netlify.toml`. Before you deploy, add the environment variable `PROXY_SECRET` with the value Render made (Render, your service, Environment). If you add it later, deploy again.
-6. **Check.** Sign in as the manager, add a hall, a movie and a showtime, reserve a seat as a guest, take the payment at reception, and scan the ticket with a phone.
-
-If the pages open but nothing loads, the API is asleep or its address in `netlify.toml` is wrong. If it says "Please use the website", `PROXY_SECRET` differs between Netlify and Render. If only signing in and booking fail, `SITE_URL` is not exactly the address in the browser.
-
-- Render's free plan sleeps after 15 quiet minutes and needs about a minute to wake. Use a paid plan for a real cinema.
-- To show it to someone with the example movies, set `SEED_DATA=1` and `TEST_PAYMENTS=1` on Render **before the first start**. Everybody can read the example passwords, so never do this on the real site.
-- Why not everything on Netlify: it only runs Go in an old mode that it stops accepting on [July 1, 2027](https://docs.netlify.com/build/functions/lambda-compatibility/).
+- Never put the connection string in this repository.
+- Vercel's support for Go, and for several services in one project, is in beta.
+- The example accounts and the pretend online payment stay off, because `SEED_DATA` and `TEST_PAYMENTS` are not set. Everybody can read the example passwords, so never turn them on for a real site.
+- Sign-in attempts are counted by each running copy of the API, so on a busy day the limit is looser than 30 a minute.
 
 ## Before real use
 
-Put this in a file named `.env` next to `docker-compose.yml`, and start with an empty database:
+On Vercel this is already done by the steps above. To run a real cinema with Docker on your own server, put this in a file named `.env` next to `docker-compose.yml`, and start with an empty database:
 
 ```
 SEED_DATA=0
@@ -79,7 +68,7 @@ POSTGRES_PASSWORD=another long password
 - Online payment is a **test**: no money moves. Real online payment needs a merchant account (Telebirr, Chapa) and work to connect it. With `TEST_PAYMENTS=0`, guests reserve and pay at reception.
 - The camera needs `https://`. It works through ngrok or a real domain, not on `http://` with an IP address.
 - There is no email or SMS yet, so a manager sets new passwords for staff, and tickets are only shown on the site.
-- Back up the database every day: `docker compose exec -T db pg_dump -U century century > backup.sql`
+- Back up the database every day. With Docker: `docker compose exec -T db pg_dump -U century century > backup.sql`
 
 ## Tests
 
